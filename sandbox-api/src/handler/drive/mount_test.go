@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -492,6 +493,9 @@ func mustStat(t *testing.T, path string) os.FileInfo {
 // as one of its parents: either would let the mount land outside the path
 // that was validated, on / for instance.
 func TestOpenMountTargetRefusesSymlinks(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("openMountTarget is Linux-only (mount_other.go)")
+	}
 	root := t.TempDir()
 	dir := filepath.Join(root, "dir", "mount")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -517,6 +521,9 @@ func TestOpenMountTargetRefusesSymlinks(t *testing.T) {
 // TestOpenMountTargetPinsDirectory checks the descriptor keeps pointing at the
 // opened directory once the path is swapped for a symlink.
 func TestOpenMountTargetPinsDirectory(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("openMountTarget is Linux-only (mount_other.go)")
+	}
 	root := t.TempDir()
 	dir := filepath.Join(root, "mount")
 	if err := os.Mkdir(dir, 0o755); err != nil {
