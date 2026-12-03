@@ -18,7 +18,7 @@ ENV BASETEN_SANDBOX_API_ISOLATION=true
 
 The option enables the workload identity: processes, terminals and filesystem
 operations run as the image `USER` (exported by the runtime as
-`BASETEN_SANDBOX_USER`), without `BASETEN_SANDBOX_USER_ENABLED`. See
+`BL_SANDBOX_USER`), without `BASETEN_SANDBOX_USER_ENABLED`. See
 [UNPRIVILEGED_EXECUTION.md](UNPRIVILEGED_EXECUTION.md) for what that identity
 covers. `--user` and `BASETEN_SANDBOX_USER_ENABLED` take precedence.
 

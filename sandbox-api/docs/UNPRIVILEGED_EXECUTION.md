@@ -24,6 +24,12 @@ ENV BASETEN_SANDBOX_USER=app       # also accepts "10001", "app:app", "10001:100
 is ignored: the runtime exports the image `USER` for every sandbox, so honouring
 it unprompted would change how existing images behave.
 
+`BL_SANDBOX_USER_ENABLED` and `BL_SANDBOX_USER` work too. When a setting has a
+value under both names, the `BASETEN_SANDBOX_` one wins. The runtime exports
+the image `USER` as `BL_SANDBOX_USER`, so `ENV BASETEN_SANDBOX_USER_ENABLED=true`
+with a `USER app` directive and no `BASETEN_SANDBOX_USER` runs the workload as
+`app`.
+
 `sandbox-api --user app` is equivalent and opts in by itself — the flag wins
 over the environment and does not need the toggle.
 `BASETEN_SANDBOX_API_ISOLATION=true` also opts in by itself, on a best-effort basis
