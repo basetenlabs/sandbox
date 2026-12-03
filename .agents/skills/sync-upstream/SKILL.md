@@ -74,7 +74,7 @@ into that same commit (`git commit --amend --no-edit`).
 | arm64 sandbox-api image | not built |
 
 **Keep as is**: `BL_ENV` given to the `bl` CLI action in `build.yaml` (read by that CLI,
-not by us). Runtime contracts with the platform: `X-Blaxel-*` headers, identity token path, archive format and paths.
+not by us). Runtime contracts with the platform: `X-Blaxel-*` headers, identity token path, archive format and paths. `BL_SANDBOX_USER` and `BL_SANDBOX_USER_ENABLED` in `src/lib/identity`: read after their `BASETEN_SANDBOX_` names, because the runtime exports the image `USER` as `BL_SANDBOX_USER` and existing images set the toggle under its Blaxel name.
 
 **Removed in the fork, skip upstream changes to them**: `.bruno/`, CodSpeed workflow and
 Makefile target, `blaxel.toml` files, Makefile targets calling the `bl` CLI, `hub/node-test.py`,
