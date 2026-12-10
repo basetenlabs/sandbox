@@ -114,18 +114,20 @@ func TestExitCallbackOnlyOnFinalExit(t *testing.T) {
 	type hit struct {
 		body []byte
 		sig  string
-		ts   string // must stay absent: the timestamp lives in the signed body
+		// Name of any header mentioning a timestamp. Must stay empty: the
+		// timestamp lives in the signed body, as with Baseten webhooks.
+		timestampHeader string
 	}
 	hits := make(chan hit, 10)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
-		ts := ""
+		timestampHeader := ""
 		for k := range r.Header {
 			if strings.Contains(strings.ToLower(k), "timestamp") {
-				ts = k
+				timestampHeader = k
 			}
 		}
-		hits <- hit{b, r.Header.Get(CallbackSignatureHeader), ts}
+		hits <- hit{b, r.Header.Get(callbackSignatureHeader), timestampHeader}
 	}))
 	defer srv.Close()
 
@@ -162,8 +164,8 @@ func TestExitCallbackOnlyOnFinalExit(t *testing.T) {
 		ev["status"] != "failed" || ev["sandbox"] != "my-sandbox" || ev["pid"] != proc.PID {
 		t.Fatalf("unexpected payload %s", h.body)
 	}
-	if h.ts != "" || ev["timestamp"] == nil {
-		t.Fatalf("timestamp: want none in headers and one in the body, got header %q, body %s", h.ts, h.body)
+	if h.timestampHeader != "" || ev["timestamp"] == nil {
+		t.Fatalf("timestamp: want none in headers and one in the body, got header %q, body %s", h.timestampHeader, h.body)
 	}
 	select {
 	case extra := <-hits:

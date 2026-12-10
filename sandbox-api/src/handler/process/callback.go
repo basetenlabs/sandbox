@@ -139,12 +139,12 @@ func signCallback(body []byte, secret string) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// Same headers and value format as Baseten's async inference webhooks
+// Same signature header and value format as Baseten's async inference webhooks
 // (https://docs.baseten.co/inference/async), so the same verification code
 // works: HMAC-SHA256 of the raw body, hex, prefixed with "v1=". The event's
 // timestamp is inside the signed body, so there is no timestamp header.
 const (
-	CallbackSignatureHeader = "X-BASETEN-SIGNATURE"
+	callbackSignatureHeader = "X-BASETEN-SIGNATURE"
 	callbackSignatureScheme = "v1="
 )
 
@@ -232,7 +232,7 @@ func postCallback(target, signature string, body []byte) (bool, error) {
 		return false, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set(CallbackSignatureHeader, signature)
+	req.Header.Set(callbackSignatureHeader, signature)
 	resp, err := callbackClient.Do(req)
 	if err != nil {
 		return true, err
