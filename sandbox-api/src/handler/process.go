@@ -68,7 +68,7 @@ type ProcessRequest struct {
 	Stdin             bool              `json:"stdin" example:"false"`     // Open a writable stdin pipe, fed via POST /process/{identifier}/stdin and closed via DELETE. The pipe does not survive a sandbox-api restart: the process then sees EOF.
 	// URL that receives a signed process.exited webhook when the process ends for good (not on auto-restart). Requires callbackSecret.
 	CallbackURL string `json:"callbackUrl,omitempty" example:"https://example.com/hooks/process"`
-	// Key the webhook is signed with (HMAC-SHA256, X-Blaxel-Signature header). At least 32 characters; required with callbackUrl. Never returned by the API.
+	// Key the webhook is signed with (HMAC-SHA256 of the raw body, sent as "X-BASETEN-SIGNATURE: v1=<hex>"). At least 32 characters; required with callbackUrl. Never returned by the API.
 	CallbackSecret string `json:"callbackSecret,omitempty" example:"a-random-secret-of-at-least-32-chars"`
 } // @name ProcessRequest
 

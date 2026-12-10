@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -52,7 +53,7 @@ func TestSendExitCallbackRetries(t *testing.T) {
 			}))
 			defer srv.Close()
 			start := time.Now()
-			sendExitCallback(srv.URL, "s", []byte(`{}`), 1)
+			sendExitCallback(srv.URL, "s", []byte(`{}`))
 			// 3 x 200ms + 40ms backoff, with slack.
 			if d := time.Since(start); d > 2*time.Second {
 				t.Fatalf("delivery took %v, budget exceeded", d)
@@ -113,12 +114,18 @@ func TestExitCallbackOnlyOnFinalExit(t *testing.T) {
 	type hit struct {
 		body []byte
 		sig  string
-		ts   string
+		ts   string // must stay absent: the timestamp lives in the signed body
 	}
 	hits := make(chan hit, 10)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
-		hits <- hit{b, r.Header.Get("X-Blaxel-Signature"), r.Header.Get("X-Blaxel-Timestamp")}
+		ts := ""
+		for k := range r.Header {
+			if strings.Contains(strings.ToLower(k), "timestamp") {
+				ts = k
+			}
+		}
+		hits <- hit{b, r.Header.Get(CallbackSignatureHeader), ts}
 	}))
 	defer srv.Close()
 
@@ -144,7 +151,7 @@ func TestExitCallbackOnlyOnFinalExit(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("no webhook received")
 	}
-	if h.sig != "sha256="+signCallback(h.body, testCallbackSecret) {
+	if h.sig != "v1="+signCallback(h.body, testCallbackSecret) {
 		t.Fatalf("bad signature %q", h.sig)
 	}
 	var ev map[string]any
@@ -155,8 +162,8 @@ func TestExitCallbackOnlyOnFinalExit(t *testing.T) {
 		ev["status"] != "failed" || ev["sandbox"] != "my-sandbox" || ev["pid"] != proc.PID {
 		t.Fatalf("unexpected payload %s", h.body)
 	}
-	if h.ts == "" || ev["timestamp"] == nil {
-		t.Fatalf("missing timestamp: header %q, body %s", h.ts, h.body)
+	if h.ts != "" || ev["timestamp"] == nil {
+		t.Fatalf("timestamp: want none in headers and one in the body, got header %q, body %s", h.ts, h.body)
 	}
 	select {
 	case extra := <-hits:
@@ -218,7 +225,7 @@ func TestWebhookHoldsSandboxAwakeUntilDone(t *testing.T) {
 			}))
 			defer srv.Close()
 
-			(&exitCallback{target: srv.URL, secret: "s", pid: "1", body: []byte(`{}`), ts: 1}).hold()()
+			(&exitCallback{target: srv.URL, secret: "s", pid: "1", body: []byte(`{}`)}).hold()()
 			for i := range tc.codes {
 				select {
 				case <-arrived:

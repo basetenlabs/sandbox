@@ -13,7 +13,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"strconv"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -140,11 +139,19 @@ func signCallback(body []byte, secret string) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
+// Same headers and value format as Baseten's async inference webhooks
+// (https://docs.baseten.co/inference/async), so the same verification code
+// works: HMAC-SHA256 of the raw body, hex, prefixed with "v1=". The event's
+// timestamp is inside the signed body, so there is no timestamp header.
+const (
+	CallbackSignatureHeader = "X-BASETEN-SIGNATURE"
+	callbackSignatureScheme = "v1="
+)
+
 // exitCallback is a process.exited webhook ready to send.
 type exitCallback struct {
 	target, secret, pid string
 	body                []byte
-	ts                  int64
 }
 
 // exitCallbackLocked snapshots p (caller holds pm.mu) into the webhook for its
@@ -174,7 +181,7 @@ func exitCallbackLocked(p *ProcessInfo) *exitCallback {
 		logrus.WithError(err).Warn("[Callback] Failed to encode process exit webhook")
 		return nil
 	}
-	return &exitCallback{target: target, secret: secret, pid: p.PID, body: body, ts: ts}
+	return &exitCallback{target: target, secret: secret, pid: p.PID, body: body}
 }
 
 // holdAwake is a var so tests can count holds; the real scale file only
@@ -195,15 +202,15 @@ func (c *exitCallback) hold() func() {
 		go func() {
 			defer exitWebhooksInFlight.Add(-1)
 			defer release()
-			sendExitCallback(c.target, c.secret, c.body, c.ts)
+			sendExitCallback(c.target, c.secret, c.body)
 		}()
 	}
 }
 
-func sendExitCallback(target, secret string, body []byte, ts int64) {
-	signature := "sha256=" + signCallback(body, secret)
+func sendExitCallback(target, secret string, body []byte) {
+	signature := callbackSignatureScheme + signCallback(body, secret)
 	for attempt := 0; ; attempt++ {
-		retry, err := postCallback(target, signature, ts, body)
+		retry, err := postCallback(target, signature, body)
 		if err == nil {
 			return
 		}
@@ -217,7 +224,7 @@ func sendExitCallback(target, secret string, body []byte, ts int64) {
 
 // postCallback reports whether a failure is worth retrying: network errors,
 // 5xx and 429 are; any other status is the receiver's final answer.
-func postCallback(target, signature string, ts int64, body []byte) (bool, error) {
+func postCallback(target, signature string, body []byte) (bool, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), callbackAttemptTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(body))
@@ -225,8 +232,7 @@ func postCallback(target, signature string, ts int64, body []byte) (bool, error)
 		return false, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Blaxel-Signature", signature)
-	req.Header.Set("X-Blaxel-Timestamp", strconv.FormatInt(ts, 10))
+	req.Header.Set(CallbackSignatureHeader, signature)
 	resp, err := callbackClient.Do(req)
 	if err != nil {
 		return true, err
