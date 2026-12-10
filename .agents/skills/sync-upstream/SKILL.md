@@ -51,6 +51,17 @@ Use `git cherry-pick --skip` only for commits triaged as Skip after they turn ou
 Keep one commit per upstream commit: the `-x` trailer is the audit trail. Amend the translation
 into that same commit (`git commit --amend --no-edit`).
 
+The title must be a conventional commit (`type(scope): summary`): release-please builds the
+changelog from titles and drops the rest, and the `Commit titles` check fails the PR. Upstream
+titles like `sandbox-api: pass SIGTERM...` or `Stop following redirects...` get reworded in the
+same amend. Change only the first line, so the body and the `(cherry picked from commit ...)`
+trailer stay:
+
+```bash
+git log -1 --format=%B | sed '1s/.*/fix(sandbox-api): pass SIGTERM and SIGUSR2 on to the workload (#366)/' |
+  git commit --amend -F -
+```
+
 ### Fork translation rules
 
 | Upstream | Fork |

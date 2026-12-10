@@ -5,6 +5,8 @@
   "bump-minor-pre-major": true,
   "bump-patch-for-minor-pre-major": true,
   "last-release-sha": "b24ad755c4ff8c5c86cfce928a312e17e7ed1881",
+  "draft": true,
+  "force-tag-creation": true,
   "packages": {
     ".": {
       "changelog-path": "CHANGELOG.md"

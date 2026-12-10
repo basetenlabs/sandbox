@@ -52,11 +52,11 @@ CI ([build.yaml](.github/workflows/build.yaml)) pushes `sandbox-api` to `docker.
 
 ## Releasing
 
-Releases are cut by [release-please](https://github.com/googleapis/release-please), from [Conventional Commits](https://www.conventionalcommits.org/) on `main` (`fix: ...`, `feat: ...`, `feat!: ...` for a breaking change).
+Releases are cut by [release-please](https://github.com/googleapis/release-please), from [Conventional Commits](https://www.conventionalcommits.org/) on `main` (`fix: ...`, `feat: ...`, `feat!: ...` for a breaking change). The [commit titles check](.github/workflows/commit-titles.yaml) fails a PR whose commits don't follow that format, because release-please would leave them out of the changelog.
 
 1. After each push to `main`, the [release-please workflow](.github/workflows/release-please.yml) updates one open PR titled `chore(main): release X.Y.Z`. It bumps the version and adds the new commits to [CHANGELOG.md](CHANGELOG.md). While the version is below 1.0, `fix` and `feat` bump the patch number and a breaking change bumps the minor one.
-2. Merge that PR to release. The workflow creates the `vX.Y.Z` tag and the GitHub release with the changelog as notes, then starts:
-   - the [release workflow](.github/workflows/release.yaml): `sandbox-api` binaries for Linux and macOS, plus `checksums.txt`, attached to the release;
+2. Merge that PR to release. The workflow creates the `vX.Y.Z` tag and a draft GitHub release with the changelog as notes, then starts:
+   - the [release workflow](.github/workflows/release.yaml): `sandbox-api` binaries for Linux and macOS, plus `checksums.txt`, attached to the release, which it then publishes (so `latest` never lacks binaries);
    - the [build workflow](.github/workflows/build.yaml): `docker.io/baseten/sandbox` tagged `X.Y.Z`, `X.Y` and `latest`, and every hub template.
 
 Do not push `v*` tags by hand: nothing builds them. To rebuild a release, run the release or build workflow by hand on its tag (`gh workflow run release.yaml --ref vX.Y.Z`).

@@ -1,8 +1,9 @@
 name: Release Sandbox API
 
-# Builds the sandbox-api binaries for a vX.Y.Z tag and attaches them to its
-# GitHub release. Started by release-please.yml once it has created the
-# release; run it by hand on a tag to rebuild that release's binaries.
+# Builds the sandbox-api binaries for a vX.Y.Z tag, attaches them to its
+# GitHub release and publishes it. release-please.yml creates that release as
+# a draft (with the tag) and starts this workflow, so "latest" never points at
+# a release without binaries. Run it by hand on a tag to rebuild a release.
 on:
   workflow_dispatch:
 
@@ -78,7 +79,7 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      - name: Attach binaries and checksums to the release
+      - name: Attach binaries and checksums, then publish the release
         working-directory: artifacts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -86,8 +87,9 @@ jobs:
         run: |
           chmod +x sandbox-api-*
           sha256sum sandbox-api-* > checksums.txt
-          # release-please creates the release with its changelog; only make
-          # one for a tag that has none (a tag pushed by hand).
+          # release-please creates the draft release with its changelog; only
+          # make one for a tag that has none.
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$TAG"
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$TAG" --draft
           gh release upload "$TAG" sandbox-api-* checksums.txt --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
