@@ -212,11 +212,6 @@ func TestDownloadReleaseWithDetailsURLConstruction(t *testing.T) {
 			expectedURL: fmt.Sprintf("/latest/download/%s", expectedAsset),
 		},
 		{
-			name:        "develop branch",
-			version:     "develop",
-			expectedURL: fmt.Sprintf("/download/develop/%s", expectedAsset),
-		},
-		{
 			name:        "specific tag",
 			version:     "v1.2.3",
 			expectedURL: fmt.Sprintf("/download/v1.2.3/%s", expectedAsset),
@@ -263,7 +258,7 @@ func TestDownloadReleaseWithDetailsWritesExecutableFile(t *testing.T) {
 	}))
 	defer server.Close()
 
-	path, _, written, err := downloadReleaseWithDetails("develop", server.URL)
+	path, _, written, err := downloadReleaseWithDetails("v1.2.3", server.URL)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -305,7 +300,7 @@ func TestDownloadReleaseWithDetailsIncompleteDownload(t *testing.T) {
 	}))
 	defer server.Close()
 
-	path, _, _, err := downloadReleaseWithDetails("develop", server.URL)
+	path, _, _, err := downloadReleaseWithDetails("v1.2.3", server.URL)
 	if path != "" {
 		os.Remove(path)
 	}
@@ -340,7 +335,7 @@ func TestDownloadReleaseWithDetailsRetriesThenSucceeds(t *testing.T) {
 	}))
 	defer server.Close()
 
-	path, _, written, err := downloadReleaseWithDetails("develop", server.URL)
+	path, _, written, err := downloadReleaseWithDetails("v1.2.3", server.URL)
 	if err != nil {
 		t.Fatalf("expected success after retry, got: %v", err)
 	}

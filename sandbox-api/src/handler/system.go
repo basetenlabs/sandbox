@@ -96,7 +96,7 @@ func (h *SystemHandler) HandleHealth(c *gin.Context) {
 
 // UpgradeRequest represents the request body for the upgrade endpoint
 type UpgradeRequest struct {
-	Version string `json:"version" example:"latest"` // Version to upgrade to: "latest" (default), "develop", "main", or a release tag like "v1.0.0"
+	Version string `json:"version" example:"latest"` // Version to upgrade to: "latest" (default) or a release tag like "v0.2.70"
 	BaseURL string `json:"baseUrl,omitempty"`        // Deprecated: custom binary sources are not accepted
 } // @name UpgradeRequest
 
@@ -108,8 +108,10 @@ var UpgradeReleaseURL = "https://github.com/basetenlabs/sandbox/releases"
 
 var upgradeTag = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?$`)
 
+// Only published releases: the fork has no branch builds ("develop", "main")
+// on its releases page, so those names would only ever 404.
 func validUpgradeVersion(version string) bool {
-	return version == "latest" || version == "develop" || version == "main" || (len(version) <= 128 && upgradeTag.MatchString(version))
+	return version == "latest" || (len(version) <= 128 && upgradeTag.MatchString(version))
 }
 
 // defaultUpgradeVersion is the version used when an upgrade request omits one.
@@ -133,7 +135,7 @@ func resolveUpgradeVersion(requested string) string {
 // @Description Triggers an upgrade of the sandbox-api process. Returns 200 immediately before upgrading.
 // @Description The upgrade will: download the specified binary from GitHub releases, validate it, and restart.
 // @Description All running processes will be preserved across the upgrade.
-// @Description Available versions: "latest" (default, most recent release), "develop", "main", or specific tag like "v1.0.0"
+// @Description Available versions: "latest" (default, most recent release) or a release tag like "v0.2.70"
 // @Description Binaries are downloaded from https://github.com/basetenlabs/sandbox/releases; requests with a baseUrl are rejected.
 // @Description Releases that still accepted a baseUrl are refused, and the refusal is reported in the health endpoint's lastUpgrade.
 // @Tags system

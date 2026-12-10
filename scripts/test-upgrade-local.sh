@@ -11,13 +11,13 @@ SANDBOX_API_DIR="$PROJECT_DIR/sandbox-api"
 
 # Clean and create dist directory
 rm -rf "$DIST_DIR"
-mkdir -p "$DIST_DIR/download/develop"
+mkdir -p "$DIST_DIR/download/v0.0.0-local"
 
 echo "==> Building sandbox-api binaries..."
 
 cd "$SANDBOX_API_DIR"
 
-VERSION="develop"
+VERSION="v0.0.0-local"
 GIT_COMMIT=$(git rev-parse HEAD 2>/dev/null || echo "local")
 BUILD_TIME=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
@@ -29,25 +29,25 @@ LDFLAGS="-s -w \
 
 # Build for linux/amd64
 echo "Building linux/amd64..."
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "$LDFLAGS" -o "$DIST_DIR/download/develop/sandbox-api-linux-amd64" .
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "$LDFLAGS" -o "$DIST_DIR/download/v0.0.0-local/sandbox-api-linux-amd64" .
 
 # Build for linux/arm64
 echo "Building linux/arm64..."
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags "$LDFLAGS" -o "$DIST_DIR/download/develop/sandbox-api-linux-arm64" .
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags "$LDFLAGS" -o "$DIST_DIR/download/v0.0.0-local/sandbox-api-linux-arm64" .
 
-echo "==> Binaries built in $DIST_DIR/download/develop/"
-ls -la "$DIST_DIR/download/develop/"
+echo "==> Binaries built in $DIST_DIR/download/v0.0.0-local/"
+ls -la "$DIST_DIR/download/v0.0.0-local/"
 
 echo ""
 echo "==> Starting HTTP server on port 9999..."
 echo "    Binaries available at:"
-echo "    - http://host.docker.internal:9999/download/develop/sandbox-api-linux-amd64"
-echo "    - http://host.docker.internal:9999/download/develop/sandbox-api-linux-arm64"
+echo "    - http://host.docker.internal:9999/download/v0.0.0-local/sandbox-api-linux-amd64"
+echo "    - http://host.docker.internal:9999/download/v0.0.0-local/sandbox-api-linux-arm64"
 echo ""
 echo "    Upgrades only download from the release URL built into sandbox-api."
 echo "    To test upgrade, run a sandbox whose sandbox-api is one of these builds"
 echo "    (they download from http://host.docker.internal:9999), then use:"
-echo '    curl -X POST http://localhost:8080/upgrade -H "Content-Type: application/json" -d '"'"'{"version": "develop"}'"'"
+echo '    curl -X POST http://localhost:8080/upgrade -H "Content-Type: application/json" -d '"'"'{"version": "v0.0.0-local"}'"'"
 echo ""
 echo "Press Ctrl+C to stop the server"
 

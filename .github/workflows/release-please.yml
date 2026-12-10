@@ -1,0 +1,41 @@
+name: Release Please
+
+# Keeps a release PR open with the next version and CHANGELOG.md, built from
+# conventional commits on main. Merging that PR creates the vX.Y.Z tag and the
+# GitHub release, then starts the binary and image builds for that tag.
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write # start the release builds below
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      # A tag created with GITHUB_TOKEN does not trigger push workflows, but a
+      # workflow_dispatch does, and running it on the tag gives it the tag as
+      # github.ref, so both workflows see a normal tag build.
+      - name: Build the release
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: |
+          gh workflow run release.yaml --repo "$GITHUB_REPOSITORY" --ref "$TAG"
+          gh workflow run build.yaml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f sandbox=all

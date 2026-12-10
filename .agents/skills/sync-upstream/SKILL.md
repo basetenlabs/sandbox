@@ -76,6 +76,8 @@ into that same commit (`git commit --amend --no-edit`).
 | "Blaxel" in texts, template.json, skills, README | "Baseten" or a neutral name |
 | hub publish job, `BL_*` CI vars/secrets | `publish-hub`, `HUB_*` vars/secrets |
 | CI on `develop` | CI on `main` only |
+| releases: tag push, `main`/`develop` branch pre-releases, `make tag` | release-please (`release-please.yml`, `CHANGELOG.md`), fork's own `vX.Y.Z` from `v0.2.70`; skip upstream changes to `release.yaml` triggers and release steps |
+| upgrade versions `"develop"`, `"main"` | not accepted: `"latest"` or a `vX.Y.Z` tag only |
 | arm64 sandbox-api image | not built |
 
 **Keep as is**: `BL_ENV` given to the `bl` CLI action in `build.yaml` (read by that CLI,

@@ -866,7 +866,7 @@ func isDevMode() bool {
 // TriggerUpgrade initiates an upgrade of the sandbox-api process
 // It downloads the specified binary from GitHub releases, validates it, and restarts
 // Pre-built binaries are available at https://github.com/basetenlabs/sandbox/releases
-// Available versions: "develop", "main", "latest", or specific tag like "v1.0.0"
+// Available versions: "latest" or a release tag like "v0.2.70"
 // baseURL is the build's release source (handler.UpgradeReleaseURL), never chosen by the API caller
 func TriggerUpgrade(version, baseURL string) {
 	logger := logrus.WithField("component", "upgrade")
@@ -1042,7 +1042,7 @@ func retryableDownload(client *http.Client, url string) (*http.Response, error) 
 }
 
 // downloadReleaseWithDetails downloads the sandbox-api binary from GitHub releases
-// version can be: "develop", "main", "latest", or a specific tag like "v1.0.0"
+// version can be: "latest" or a release tag like "v0.2.70"
 // baseURL is the releases URL (e.g., https://github.com/basetenlabs/sandbox/releases)
 // Returns: binaryPath, downloadURL, bytesDownloaded, error
 func downloadReleaseWithDetails(version, baseURL string) (string, string, int64, error) {
@@ -1067,7 +1067,7 @@ func downloadReleaseWithDetails(version, baseURL string) (string, string, int64,
 		// "latest" is a special GitHub alias that points to the most recent non-prerelease
 		downloadURL = fmt.Sprintf("%s/latest/download/%s", baseURL, assetName)
 	} else {
-		// For branch releases (develop, main) or specific tags (v1.0.0)
+		// A specific release tag (v0.2.70)
 		downloadURL = fmt.Sprintf("%s/download/%s/%s", baseURL, version, assetName)
 	}
 

@@ -21,7 +21,7 @@ var DSN = ""
 //
 //	-ldflags "-X github.com/basetenlabs/sandbox/sandbox-api/src/lib/sentrylib.Environment=<value>"
 //
-// Set to "prod" for main branch builds, "dev" for develop branch builds.
+// Release builds set it to "prod".
 // Falls back to BASETEN_SANDBOX_ENV at runtime if empty.
 var Environment = ""
 
