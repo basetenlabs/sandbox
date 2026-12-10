@@ -52,11 +52,5 @@ build-custom-sandbox:
 run-custom-sandbox:
 	docker run -d -p 8080:8080 -p 8081:8081 -p 8082:8082 -p 8083:8083 --rm --name sandbox-dev custom-sandbox:latest
 
-tag:
-	git checkout main
-	git pull origin main
-	git tag -a v$(ARGS) -m "Release v$(ARGS)"
-	git push origin v$(ARGS)
-
 %:
 	@:

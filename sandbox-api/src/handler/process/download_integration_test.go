@@ -13,8 +13,8 @@ import (
 
 const (
 	integrationBaseURL = "https://github.com/basetenlabs/sandbox/releases"
-	// Use "develop" release which is continuously updated
-	integrationVersion = "develop"
+	// The most recent published release
+	integrationVersion = "latest"
 )
 
 // TestIntegrationDownloadFromGitHub performs a real download of the sandbox-api

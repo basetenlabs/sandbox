@@ -20,8 +20,7 @@ func TestResolveUpgradeVersion(t *testing.T) {
 		want      string
 	}{
 		{name: "empty defaults to latest", requested: "", want: "latest"},
-		{name: "explicit develop is preserved", requested: "develop", want: "develop"},
-		{name: "explicit main is preserved", requested: "main", want: "main"},
+		{name: "explicit tag is preserved", requested: "v0.2.70", want: "v0.2.70"},
 		{name: "explicit tag is preserved", requested: "v1.0.0", want: "v1.0.0"},
 		{name: "explicit latest is preserved", requested: "latest", want: "latest"},
 	}
@@ -57,12 +56,12 @@ func TestUpgradeRejectsUntrustedBinarySources(t *testing.T) {
 }
 
 func TestValidUpgradeVersion(t *testing.T) {
-	for _, version := range []string{"latest", "main", "develop", "v1.0.0", "v0.2.21-beta.1"} {
+	for _, version := range []string{"latest", "v1.0.0", "v0.2.21-beta.1"} {
 		if !validUpgradeVersion(version) {
 			t.Errorf("expected %q to be allowed", version)
 		}
 	}
-	for _, version := range []string{"", "../v1.0.0", "v1.0.0/other", "v1.0.0%2fother", "v1.0.0?x=y", "v1.0.0#part", "https://example.com"} {
+	for _, version := range []string{"", "main", "develop", "../v1.0.0", "v1.0.0/other", "v1.0.0%2fother", "v1.0.0?x=y", "v1.0.0#part", "https://example.com"} {
 		if validUpgradeVersion(version) {
 			t.Errorf("expected %q to be rejected", version)
 		}
