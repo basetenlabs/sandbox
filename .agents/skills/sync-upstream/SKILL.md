@@ -66,6 +66,7 @@ into that same commit (`git commit --amend --no-edit`).
 | env vars `BL_SANDBOX_<NAME>` | `BASETEN_SANDBOX_<NAME>`, no doubled `SANDBOX_` (`BL_SANDBOX_USER` → `BASETEN_SANDBOX_USER`) |
 | `BL_NAME`, `BL_SANDBOX_NAME` | `BASETEN_SANDBOX_NAME` |
 | `BLAXEL_SCALE_FILE` (scale-to-zero control file override) | `SANDBOX_SCALE_FILE` |
+| process exit webhook headers `X-Blaxel-Signature: sha256=<hex>`, `X-Blaxel-Timestamp` | `X-BASETEN-SIGNATURE: v1=<hex>` only, as in [Baseten async webhooks](https://docs.baseten.co/inference/async) (timestamp stays in the signed body) |
 | `BLAXEL_STANDBY_NOW_FILE` (standby request file override, default `/bl/standby_now`) | `SANDBOX_STANDBY_NOW_FILE` |
 | upgrade binary marker `blaxel-sandbox-api:...` | `baseten-sandbox-api:...` |
 | upgrade release source `github.com/blaxel-ai/sandbox/releases` | `github.com/basetenlabs/sandbox/releases` |
@@ -78,11 +79,12 @@ into that same commit (`git commit --amend --no-edit`).
 | arm64 sandbox-api image | not built |
 
 **Keep as is**: `BL_ENV` given to the `bl` CLI action in `build.yaml` (read by that CLI,
-not by us). Runtime contracts with the platform: `X-Blaxel-*` headers, identity token path, archive format and paths.
+not by us). Runtime contracts with the platform: `X-Blaxel-*` headers (not the customer-facing process exit webhook, see the table), identity token path, archive format and paths.
 
 **Removed in the fork, skip upstream changes to them**: `.bruno/`, CodSpeed workflow and
 Makefile target, `blaxel.toml` files, Makefile targets calling the `bl` CLI, `hub/node-test.py`,
-skills `playwright-e2e`, `android-e2e`, `run-e2e`, the Blaxel logo. If an upstream commit adds a
+skills `playwright-e2e`, `android-e2e`, `run-e2e`, the Blaxel logo, Blaxel's company agent
+guardrails (`AGENTS.md`, `CLAUDE.md`, `.org-standards/`). If an upstream commit adds a
 new Blaxel-CLI or Blaxel-SDK based tool, skip it too and mention it in the PR.
 
 Found a new divergence while porting? Add it to the table in this skill in the same PR.

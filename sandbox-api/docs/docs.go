@@ -2213,7 +2213,7 @@ const docTemplate = `{
         },
         "/standby": {
             "post": {
-                "description": "Asks the host to put the sandbox in standby right away instead of waiting for it to be idle.\nReturns 202 before the standby happens; the connection is closed and the sandbox pauses shortly after.\nRefused while a keepAlive process or an archive operation holds the sandbox awake, unless force is true.\nA 202 means the request was accepted, not that the standby happened: the host ignores it, without an error, when the sandbox started less than about 10 seconds ago, within 5 seconds of the sandbox's previous accepted request, past 10 requests per second (bursts of 20) per workspace on the host, while another standby, stop or delete is in progress, or during the backoff after failed standbys (10 seconds, doubling up to 5 minutes).\nAn ignored sandbox still goes on standby once idle. Check that the sandbox status is STANDBY to confirm.",
+                "description": "Asks the host to put the sandbox in standby right away instead of waiting for it to be idle.\nReturns 202 before the standby happens; the connection is closed and the sandbox pauses shortly after.\nRefused while a keepAlive process or an archive operation holds the sandbox awake, unless force is true.\nA 202 means the request was accepted, not that the standby happened: the host ignores it, without an error, when the sandbox started less than about 10 seconds ago, within 5 seconds of the sandbox's previous accepted request, past 10 requests per second (bursts of 20) per team on the host, while another standby, stop or delete is in progress, or during the backoff after failed standbys (10 seconds, doubling up to 5 minutes).\nAn ignored sandbox still goes on standby once idle. Check that the sandbox status is STANDBY to confirm.",
                 "produces": [
                     "application/json"
                 ],
@@ -3250,7 +3250,7 @@ const docTemplate = `{
             ],
             "properties": {
                 "callbackSecret": {
-                    "description": "Key the webhook is signed with (HMAC-SHA256, X-Blaxel-Signature header). At least 32 characters; required with callbackUrl. Never returned by the API.",
+                    "description": "Key the webhook is signed with (HMAC-SHA256 of the raw body, sent as \"X-BASETEN-SIGNATURE: v1=\u003chex\u003e\"). At least 32 characters; required with callbackUrl. Never returned by the API.",
                     "type": "string",
                     "example": "a-random-secret-of-at-least-32-chars"
                 },

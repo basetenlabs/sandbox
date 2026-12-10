@@ -1847,7 +1847,7 @@ paths:
 
         Refused while a keepAlive process or an archive operation holds the sandbox awake, unless force is true.
 
-        A 202 means the request was accepted, not that the standby happened: the host ignores it, without an error, when the sandbox started less than about 10 seconds ago, within 5 seconds of the sandbox's previous accepted request, past 10 requests per second (bursts of 20) per workspace on the host, while another standby, stop or delete is in progress, or during the backoff after failed standbys (10 seconds, doubling up to 5 minutes).
+        A 202 means the request was accepted, not that the standby happened: the host ignores it, without an error, when the sandbox started less than about 10 seconds ago, within 5 seconds of the sandbox's previous accepted request, past 10 requests per second (bursts of 20) per team on the host, while another standby, stop or delete is in progress, or during the backoff after failed standbys (10 seconds, doubling up to 5 minutes).
 
         An ignored sandbox still goes on standby once idle. Check that the sandbox status is STANDBY to confirm.
       parameters:
@@ -2695,7 +2695,7 @@ components:
     ProcessRequest:
       properties:
         callbackSecret:
-          description: Key the webhook is signed with (HMAC-SHA256, X-Blaxel-Signature header). At least 32 characters; required with callbackUrl. Never returned by the API.
+          description: 'Key the webhook is signed with (HMAC-SHA256 of the raw body, sent as "X-BASETEN-SIGNATURE: v1=<hex>"). At least 32 characters; required with callbackUrl. Never returned by the API.'
           example: a-random-secret-of-at-least-32-chars
           type: string
         callbackUrl:
@@ -2744,7 +2744,7 @@ components:
             type: integer
           type: array
         workingDir:
-          description: "Working directory of the command. Created with its missing parents when it does not exist, like `docker run -w`, as the user the command runs as. A path that exists but is not a directory, or that this user may not create, fails with 422."
+          description: Working directory of the command. Created with its missing parents when it does not exist, like `docker run -w`, as the user the command runs as. A path that exists but is not a directory, or that this user may not create, fails with 422.
           example: /home/user
           type: string
       required:
