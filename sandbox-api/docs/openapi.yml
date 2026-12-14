@@ -3141,6 +3141,7 @@ components:
         - UpgradeStateFailed
     ProcessExitedEvent:
       type: object
+      x-webhook: process.exited
       description: 'Body of the process.exited webhook, POSTed to the callbackUrl of POST /process when the process ends for good (not on auto-restart). Signed with the header X-BASETEN-SIGNATURE: v1=<hex HMAC-SHA256 of the raw body, keyed with callbackSecret>. Verify the signature on the raw body before parsing it, then reject an old timestamp to stop replays.'
       required:
         - type
