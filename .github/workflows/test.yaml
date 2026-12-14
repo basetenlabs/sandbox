@@ -21,9 +21,9 @@ jobs:
     name: Unit tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v5.6.0
         with:
           go-version-file: sandbox-api/go.mod
           cache-dependency-path: sandbox-api/go.sum
@@ -59,9 +59,9 @@ jobs:
         # on and refuses non-root local callers, so its suite runs as root.
         mode: [root, workload-user, isolation]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v5.6.0
         with:
           go-version-file: sandbox-api/go.mod
           cache-dependency-path: sandbox-api/go.sum
