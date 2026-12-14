@@ -26,3 +26,29 @@ yq eval '.paths."/process/{identifier}/logs/stream".get.responses."200".content.
 for status in 400 404 409 500; do
   STATUS="$status" yq eval '.paths."/process/{identifier}/logs/stream".get.responses[strenv(STATUS)].content = {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}' -i openapi.yml
 done
+
+# The process.exited webhook body is sent by sandbox-api, not returned by a
+# route, so swag never emits it. Declare it here so the SDKs generate its type.
+# TestExitEventMatchesSpec keeps it in sync with exitEvent in process/callback.go.
+yq eval '.components.schemas.ProcessExitedEvent = {
+  "type": "object",
+  "description": "Body of the process.exited webhook, POSTed to the callbackUrl of POST /process when the process ends for good (not on auto-restart). Signed with the header X-BASETEN-SIGNATURE: v1=<hex HMAC-SHA256 of the raw body, keyed with callbackSecret>. Verify the signature on the raw body before parsing it, then reject an old timestamp to stop replays.",
+  "required": ["type", "pid", "name", "command", "exitCode", "status", "startedAt", "completedAt", "timestamp"],
+  "properties": {
+    "type": {"type": "string", "enum": ["process.exited"], "example": "process.exited"},
+    "sandbox": {"type": "string", "description": "Name of the sandbox the process ran in, when known", "example": "my-sandbox"},
+    "pid": {"type": "string", "example": "1234"},
+    "name": {"type": "string", "example": "my-process"},
+    "command": {"type": "string", "example": "npm run build"},
+    "exitCode": {"type": "integer", "example": 0},
+    "status": {"type": "string", "enum": ["completed", "failed", "killed", "stopped"], "description": "Final status of the process", "example": "completed"},
+    "startedAt": {"type": "string", "description": "Start time (RFC 3339)", "example": "2026-01-01T12:00:00Z"},
+    "completedAt": {"type": "string", "nullable": true, "description": "End time (RFC 3339)", "example": "2026-01-01T12:00:05Z"},
+    "timestamp": {"type": "integer", "format": "int64", "description": "Send time in Unix seconds. Signed with the body, so use it to reject replayed webhooks", "example": 1767268805}
+  }
+}' -i openapi.yml
+
+# swag sorts properties by name, and generated SDK constructors (Python attrs)
+# take optional fields positionally in that order. Keep the callback fields
+# last so they do not shift the position of existing ones such as env.
+yq eval '.components.schemas.ProcessRequest.properties |= (with_entries(select(.key | test("^callback") | not)) * with_entries(select(.key | test("^callback"))))' -i openapi.yml
