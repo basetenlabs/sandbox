@@ -503,7 +503,7 @@ func publicHost() string {
 	if parsed, err := url.Parse(os.Getenv("BASETEN_SANDBOX_URL")); err == nil && parsed.Host != "" {
 		return parsed.Host
 	}
-	return sandboxHost(os.Getenv("BASETEN_SANDBOX_ENV"), os.Getenv("BASETEN_SANDBOX_TEAM_ID"), os.Getenv("BASETEN_SANDBOX_NAME"), os.Getenv("BASETEN_SANDBOX_REGION"))
+	return sandboxHost(os.Getenv("BASETEN_SANDBOX_ENV"), os.Getenv("BL_WORKSPACE_ID"), os.Getenv("BASETEN_SANDBOX_NAME"), os.Getenv("BASETEN_SANDBOX_REGION"))
 }
 
 // sandboxHost returns the public hostname of this sandbox,

@@ -377,9 +377,9 @@ func MountDrive(driveName, mountPath, drivePath string, readOnly bool, uidMap, g
 	}
 
 	// Get workspace ID from environment
-	workspaceID := strings.ToLower(os.Getenv("BASETEN_SANDBOX_TEAM_ID"))
+	workspaceID := infraWorkspaceID()
 	if workspaceID == "" {
-		return "", "", fmt.Errorf("BASETEN_SANDBOX_TEAM_ID environment variable not set")
+		return "", "", fmt.Errorf("%s environment variable not set", workspaceIDEnv)
 	}
 
 	// Construct infrastructure ID: drv-{driveName}-{workspaceID}
