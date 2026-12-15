@@ -38,6 +38,13 @@ on:
           - tailscale
           - vite
           - xfce-vnc
+      target:
+        description: "Where to publish: prod, or staging (from main only)"
+        type: choice
+        default: prod
+        options:
+          - prod
+          - staging
 
 env:
   # The sandbox-api image is the only public one: hub templates are built from it by bl push.
@@ -80,7 +87,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    if: needs.check-changes.outputs.sandbox-api-changed == 'true'
+    if: needs.check-changes.outputs.sandbox-api-changed == 'true' && inputs.target != 'staging'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -147,7 +154,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    if: needs.check-changes.outputs.sandbox-api-changed == 'true'
+    if: needs.check-changes.outputs.sandbox-api-changed == 'true' && inputs.target != 'staging'
     steps:
       - name: Download digests
         uses: actions/download-artifact@v4
@@ -187,7 +194,7 @@ jobs:
   generate-matrix:
     needs: [check-changes, sandbox-api]
     runs-on: ubuntu-latest
-    # Also runs on main pushes, for publish-hub-dev. publish-hub keeps skipping
+    # Also runs on main pushes, for publish-hub-staging. publish-hub keeps skipping
     # them, so prod still only publishes on tags and manual dispatch.
     if: always() && (needs.check-changes.result == 'success')
     outputs:
@@ -273,7 +280,7 @@ jobs:
       HUB_WORKSPACE: ${{ vars.HUB_WORKSPACE }}
     needs: [check-changes, generate-matrix, sandbox-api]
     # Run after sandbox-api is pushed, or when it had nothing to push. Skip automatic main pushes, but allow manual dispatch for a selected sandbox.
-    if: always() && (github.ref_name != 'main' || (github.event_name == 'workflow_dispatch' && inputs.sandbox != '')) && needs.generate-matrix.outputs.sandboxes != '[]' && (needs.sandbox-api.result == 'success' || needs.check-changes.outputs.sandbox-api-changed == 'false')
+    if: always() && inputs.target != 'staging' && (github.ref_name != 'main' || (github.event_name == 'workflow_dispatch' && inputs.sandbox != '')) && needs.generate-matrix.outputs.sandboxes != '[]' && (needs.sandbox-api.result == 'success' || needs.check-changes.outputs.sandbox-api-changed == 'false')
     strategy:
       fail-fast: false
       matrix:
@@ -353,12 +360,12 @@ jobs:
           ./scripts/publish-sandbox.sh
 
   sandbox-api-binary:
-    # The sandbox-api binary for the dev hub images, built from the same
+    # The sandbox-api binary for the staging hub images, built from the same
     # Dockerfile as the published image but written to a local folder: nothing
     # is pushed to Docker Hub.
     needs: check-changes
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'staging'))
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -376,7 +383,7 @@ jobs:
             VERSION=main-${{ github.sha }}
             GIT_COMMIT=${{ github.sha }}
             SENTRY_DSN=${{ secrets.SENTRY_DSN }}
-            SENTRY_ENVIRONMENT=dev
+            SENTRY_ENVIRONMENT=staging
           # The final stage is scratch with only /sandbox-api in it.
           outputs: type=local,dest=out
           cache-from: type=gha,scope=linux-amd64
@@ -389,21 +396,20 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  publish-hub-dev:
+  publish-hub-staging:
     # On every merge to main, builds the changed hub images (all of them when
-    # sandbox-api changed) in the HUB_WORKSPACE workspace on Blaxel dev, which
-    # backs Baseten staging. Each image gets this commit's sandbox-api binary
+    # sandbox-api changed) in the HUB_WORKSPACE workspace on Baseten staging. Each image gets this commit's sandbox-api binary
     # in its build context instead of the published docker.io/baseten/sandbox.
     runs-on: ubuntu-latest
     environment: staging
     env:
-      HUB_ENV: dev
+      HUB_ENV: staging
       HUB_API_URL: ${{ vars.HUB_API_URL }}
       HUB_ADMIN_USERNAME: ${{ secrets.HUB_ADMIN_USERNAME }}
       HUB_ADMIN_PASSWORD: ${{ secrets.HUB_ADMIN_PASSWORD }}
       HUB_WORKSPACE: ${{ vars.HUB_WORKSPACE }}
     needs: [generate-matrix, sandbox-api-binary]
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.sandbox-api-binary.result == 'success' && needs.generate-matrix.result == 'success' && needs.generate-matrix.outputs.sandboxes != '[]'
+    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'staging')) && needs.sandbox-api-binary.result == 'success' && needs.generate-matrix.result == 'success' && needs.generate-matrix.outputs.sandboxes != '[]'
     strategy:
       fail-fast: false
       matrix:
@@ -434,6 +440,7 @@ jobs:
           path: /tmp/sandbox-api-binary
       - name: Install CLI and log in
         env:
+          # The Blaxel CLI's name for the platform behind staging.
           BL_ENV: dev
         uses: blaxel-ai/bl-action@de9d043c44da4ba07c4417c5abe0dcbe789524b2
         with:
@@ -442,6 +449,7 @@ jobs:
           version: ${{ vars.HUB_CLI_VERSION }}
       - name: Build sandbox image
         env:
+          # The Blaxel CLI's name for the platform behind staging.
           BL_ENV: dev
         run: |
           # Same context as publish-hub: hub/<name>/... from the repo root,
@@ -460,8 +468,8 @@ jobs:
             exit 1
           }
           awk -v stage="$STAGE" '$0 == stage { print "FROM scratch AS sandbox-api"; print "COPY sandbox-api /sandbox-api"; next } { print }' \
-            "$CONTEXT/Dockerfile" > "$CONTEXT/Dockerfile.dev"
-          mv "$CONTEXT/Dockerfile.dev" "$CONTEXT/Dockerfile"
+            "$CONTEXT/Dockerfile" > "$CONTEXT/Dockerfile.staging"
+          mv "$CONTEXT/Dockerfile.staging" "$CONTEXT/Dockerfile"
           cd "$CONTEXT"
           HUB_TAG="main-$(git -C "$GITHUB_WORKSPACE" rev-parse --short "${{ github.sha }}")"
           set +e
@@ -475,7 +483,7 @@ jobs:
           fi
           exit $status
       - name: Publish sandbox
-        # Same as publish-hub: point the dev hub entry at this workspace's image.
+        # Same as publish-hub: point the staging hub entry at this workspace's image.
         env:
           SANDBOX_NAME: ${{ matrix.sandbox }}
           TAG: latest
