@@ -26,7 +26,7 @@ func TestSandboxHost(t *testing.T) {
 func TestPublicHostPrefersInjectedURL(t *testing.T) {
 	t.Setenv("BASETEN_SANDBOX_URL", "") // the runner's own environment must not leak in
 	t.Setenv("BASETEN_SANDBOX_ENV", "prod")
-	t.Setenv("BASETEN_SANDBOX_TEAM_ID", "WS1")
+	t.Setenv("BL_WORKSPACE_ID", "WS1")
 	t.Setenv("BASETEN_SANDBOX_NAME", "box")
 	t.Setenv("BASETEN_SANDBOX_REGION", "us-pdx-1")
 	if got := publicHost(); got != "sbx-box-ws1.us-pdx-1.b10.co" {
@@ -61,7 +61,7 @@ func TestSwaggerDocFollowsEnvironment(t *testing.T) {
 
 	t.Setenv("BASETEN_SANDBOX_URL", "") // exercise the fallback, whatever the runner exports
 	t.Setenv("BASETEN_SANDBOX_ENV", "prod")
-	t.Setenv("BASETEN_SANDBOX_TEAM_ID", "WS1")
+	t.Setenv("BL_WORKSPACE_ID", "WS1")
 	t.Setenv("BASETEN_SANDBOX_NAME", "box")
 	t.Setenv("BASETEN_SANDBOX_REGION", "us-pdx-1")
 	if h, base := host(); h != "sbx-box-ws1.us-pdx-1.b10.co" || base != "/" {
