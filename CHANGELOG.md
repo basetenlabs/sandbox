@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.71](https://github.com/basetenlabs/sandbox/compare/v0.2.70...v0.2.71) (2026-12-15)
+
+
+### Bug Fixes
+
+* **drive:** name drive buckets after the Blaxel workspace ID ([4c2c2f4](https://github.com/basetenlabs/sandbox/commit/4c2c2f4139d26043d272f5c2c0bf0841c19ec6af))
+* **drive:** name drive buckets after the Blaxel workspace ID ([c957dfc](https://github.com/basetenlabs/sandbox/commit/c957dfc462cdaac722f02ef1d4caa754169e518b))
+
 ## [0.2.70](https://github.com/basetenlabs/sandbox/compare/v0.2.69...v0.2.70) (2026-12-10)
 
 
