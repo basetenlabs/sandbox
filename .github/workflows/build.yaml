@@ -187,8 +187,9 @@ jobs:
   generate-matrix:
     needs: [check-changes, sandbox-api]
     runs-on: ubuntu-latest
-    # Skip automatic main pushes, but allow manual dispatch for a selected sandbox.
-    if: always() && (needs.check-changes.result == 'success') && (github.ref_name != 'main' || (github.event_name == 'workflow_dispatch' && inputs.sandbox != ''))
+    # Also runs on main pushes, for publish-hub-dev. publish-hub keeps skipping
+    # them, so prod still only publishes on tags and manual dispatch.
+    if: always() && (needs.check-changes.result == 'success')
     outputs:
       sandboxes: ${{ steps.retrieve-sandbox.outputs.sandboxes }}
     steps:
@@ -347,6 +348,137 @@ jobs:
         env:
           SANDBOX_NAME: ${{ matrix.sandbox }}
           TAG: latest # We want to display latest in UI, controlplane will automaticly use the latest tag
+        run: |
+          chmod +x ./scripts/publish-sandbox.sh
+          ./scripts/publish-sandbox.sh
+
+  sandbox-api-binary:
+    # The sandbox-api binary for the dev hub images, built from the same
+    # Dockerfile as the published image but written to a local folder: nothing
+    # is pushed to Docker Hub.
+    needs: check-changes
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build the binary
+        uses: docker/build-push-action@v5
+        with:
+          context: ./sandbox-api
+          file: ./sandbox-api/Dockerfile
+          platforms: linux/amd64
+          build-args: |
+            VERSION=main-${{ github.sha }}
+            GIT_COMMIT=${{ github.sha }}
+            SENTRY_DSN=${{ secrets.SENTRY_DSN }}
+            SENTRY_ENVIRONMENT=dev
+          # The final stage is scratch with only /sandbox-api in it.
+          outputs: type=local,dest=out
+          cache-from: type=gha,scope=linux-amd64
+
+      - name: Upload the binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: sandbox-api-binary
+          path: out/sandbox-api
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-hub-dev:
+    # On every merge to main, builds the changed hub images (all of them when
+    # sandbox-api changed) in the HUB_WORKSPACE workspace on Blaxel dev, which
+    # backs Baseten staging. Each image gets this commit's sandbox-api binary
+    # in its build context instead of the published docker.io/baseten/sandbox.
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      HUB_ENV: dev
+      HUB_API_URL: ${{ vars.HUB_API_URL }}
+      HUB_ADMIN_USERNAME: ${{ secrets.HUB_ADMIN_USERNAME }}
+      HUB_ADMIN_PASSWORD: ${{ secrets.HUB_ADMIN_PASSWORD }}
+      HUB_WORKSPACE: ${{ vars.HUB_WORKSPACE }}
+    needs: [generate-matrix, sandbox-api-binary]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.sandbox-api-binary.result == 'success' && needs.generate-matrix.result == 'success' && needs.generate-matrix.outputs.sandboxes != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        sandbox: ${{ fromJson(needs.generate-matrix.outputs.sandboxes) }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Check build settings
+        env:
+          HUB_BUILD_API_KEY: ${{ secrets.HUB_BUILD_API_KEY }}
+        run: |
+          if [[ -z "$HUB_BUILD_API_KEY" ]]; then
+            echo "HUB_BUILD_API_KEY is not set for the staging environment"
+            exit 1
+          fi
+          if [[ -z "$HUB_WORKSPACE" ]]; then
+            echo "The HUB_WORKSPACE variable is not set for the staging environment"
+            exit 1
+          fi
+          if [[ -z "$HUB_API_URL" || -z "$HUB_ADMIN_USERNAME" || -z "$HUB_ADMIN_PASSWORD" ]]; then
+            echo "HUB_API_URL, HUB_ADMIN_USERNAME and HUB_ADMIN_PASSWORD must be set for the staging environment"
+            exit 1
+          fi
+      - name: Download the sandbox-api binary
+        uses: actions/download-artifact@v4
+        with:
+          name: sandbox-api-binary
+          path: /tmp/sandbox-api-binary
+      - name: Install CLI and log in
+        env:
+          BL_ENV: dev
+        uses: blaxel-ai/bl-action@de9d043c44da4ba07c4417c5abe0dcbe789524b2
+        with:
+          workspace: ${{ env.HUB_WORKSPACE }}
+          apikey: ${{ secrets.HUB_BUILD_API_KEY }}
+          version: ${{ vars.HUB_CLI_VERSION }}
+      - name: Build sandbox image
+        env:
+          BL_ENV: dev
+        run: |
+          # Same context as publish-hub: hub/<name>/... from the repo root,
+          # with the Dockerfile at the root of the context.
+          CONTEXT=$(mktemp -d)
+          mkdir -p "$CONTEXT/hub"
+          cp -R "hub/${{ matrix.sandbox }}" "$CONTEXT/hub/"
+          cp "hub/${{ matrix.sandbox }}/Dockerfile" "$CONTEXT/Dockerfile"
+          install -m 0755 /tmp/sandbox-api-binary/sandbox-api "$CONTEXT/sandbox-api"
+          # Take the binary from the context instead of the published image.
+          # Every hub Dockerfile declares this exact stage; fail loudly if one
+          # stops matching rather than build it from the published image.
+          STAGE='FROM docker.io/baseten/sandbox:${SANDBOX_VERSION} AS sandbox-api'
+          grep -qxF "$STAGE" "$CONTEXT/Dockerfile" || {
+            echo "::error::hub/${{ matrix.sandbox }}/Dockerfile has no line '$STAGE'"
+            exit 1
+          }
+          awk -v stage="$STAGE" '$0 == stage { print "FROM scratch AS sandbox-api"; print "COPY sandbox-api /sandbox-api"; next } { print }' \
+            "$CONTEXT/Dockerfile" > "$CONTEXT/Dockerfile.dev"
+          mv "$CONTEXT/Dockerfile.dev" "$CONTEXT/Dockerfile"
+          cd "$CONTEXT"
+          HUB_TAG="main-$(git -C "$GITHUB_WORKSPACE" rev-parse --short "${{ github.sha }}")"
+          set +e
+          bl push -y -w "$HUB_WORKSPACE" -t sandbox -n "${{ matrix.sandbox }}" --tag "$HUB_TAG" --timeout 45m 2>&1 | tee push.log
+          status=${PIPESTATUS[0]}
+          set -e
+          # Tags are immutable: a rerun of the same commit finds its tag already built.
+          if [[ $status -ne 0 ]] && grep -q "409" push.log && grep -q "already exists" push.log; then
+            echo "::notice::$HUB_WORKSPACE/${{ matrix.sandbox }}:$HUB_TAG already exists, nothing to rebuild"
+            exit 0
+          fi
+          exit $status
+      - name: Publish sandbox
+        # Same as publish-hub: point the dev hub entry at this workspace's image.
+        env:
+          SANDBOX_NAME: ${{ matrix.sandbox }}
+          TAG: latest
         run: |
           chmod +x ./scripts/publish-sandbox.sh
           ./scripts/publish-sandbox.sh
