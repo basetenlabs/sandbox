@@ -30,11 +30,8 @@ done
 # The process.exited webhook body is sent by sandbox-api, not returned by a
 # route, so swag never emits it. Declare it here so the SDKs generate its type.
 # TestExitEventMatchesSpec keeps it in sync with exitEvent in process/callback.go.
-# x-webhook marks it as a webhook body, so generators that prune schemas no
-# route references keep it.
 yq eval '.components.schemas.ProcessExitedEvent = {
   "type": "object",
-  "x-webhook": "process.exited",
   "description": "Body of the process.exited webhook, POSTed to the callbackUrl of POST /process when the process ends for good (not on auto-restart). Signed with the header X-BASETEN-SIGNATURE: v1=<hex HMAC-SHA256 of the raw body, keyed with callbackSecret>. Verify the signature on the raw body before parsing it, then reject an old timestamp to stop replays.",
   "required": ["type", "pid", "name", "command", "exitCode", "status", "startedAt", "completedAt", "timestamp"],
   "properties": {
@@ -50,6 +47,21 @@ yq eval '.components.schemas.ProcessExitedEvent = {
     "timestamp": {"type": "integer", "format": "int64", "description": "Send time in Unix seconds. Signed with the body, so use it to reject replayed webhooks", "example": 1767268805}
   }
 }' -i openapi.yml
+
+# Every process webhook body (sent to the callbackUrl of POST /process),
+# discriminated on type so a receiver can parse any process event the sandbox
+# sends, and new ones can be added later. No route returns
+# it: x-intentional-orphan keeps it in generators that prune such schemas.
+yq eval '.components.schemas.ProcessWebhookEvent = {
+  "description": "Body of any webhook sent to the callbackUrl of POST /process, discriminated on type.",
+  "x-intentional-orphan": true,
+  "oneOf": [{"$ref": "#/components/schemas/ProcessExitedEvent"}],
+  "discriminator": {"propertyName": "type", "mapping": {"process.exited": "#/components/schemas/ProcessExitedEvent"}}
+}' -i openapi.yml
+
+# x-secret marks a value the caller must keep private, so generated clients
+# can keep it out of logs and reprs.
+yq eval '.components.schemas.ProcessRequest.properties.callbackSecret."x-secret" = true' -i openapi.yml
 
 # swag sorts properties by name, and generated SDK constructors (Python attrs)
 # take optional fields positionally in that order. Keep the callback fields
