@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.72](https://github.com/basetenlabs/sandbox/compare/v0.2.71...v0.2.72) (2026-12-18)
+
+
+### Features
+
+* **hub:** ship GNU coreutils and openssl in the node image ([03bc4bc](https://github.com/basetenlabs/sandbox/commit/03bc4bc68fe56e4ee8a592b69788d33994583d84))
+* **hub:** ship GNU coreutils in the node image ([4e29670](https://github.com/basetenlabs/sandbox/commit/4e29670a5ff93c4ed0a5dcaf163d81d0b91877cd))
+* **hub:** ship the openssl CLI in the node image ([944aa13](https://github.com/basetenlabs/sandbox/commit/944aa133a3ce6b90234dc00ea6932d0c393e4800))
+
 ## [0.2.71](https://github.com/basetenlabs/sandbox/compare/v0.2.70...v0.2.71) (2026-12-15)
 
 
