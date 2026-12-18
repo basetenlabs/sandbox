@@ -7,6 +7,7 @@ RUN apk update && apk add --no-cache \
   bash \
   coreutils \
   git \
+  openssl \
   && rm -rf /var/cache/apk/*
 
 WORKDIR /workspace
