@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.72](https://github.com/basetenlabs/sandbox/compare/v0.2.71...v0.2.72) (2026-12-21)
+
+
+### Features
+
+* **hub:** ship GNU coreutils and openssl in the node image ([03bc4bc](https://github.com/basetenlabs/sandbox/commit/03bc4bc68fe56e4ee8a592b69788d33994583d84))
+* **hub:** ship GNU coreutils in the node image ([4e29670](https://github.com/basetenlabs/sandbox/commit/4e29670a5ff93c4ed0a5dcaf163d81d0b91877cd))
+* **hub:** ship the openssl CLI in the node image ([944aa13](https://github.com/basetenlabs/sandbox/commit/944aa133a3ce6b90234dc00ea6932d0c393e4800))
+* **process:** read any range of a process' output from GET /process/{id}/logs/raw ([#462](https://github.com/basetenlabs/sandbox/issues/462)) ([ff4e6d6](https://github.com/basetenlabs/sandbox/commit/ff4e6d6d4ea47274a0bae60c6d25521bb9ab0b7f))
+
+
+### Bug Fixes
+
+* **deps:** bump semver to 7.8.6 (GHSA-rfgr-cjwv-66j6) ([#458](https://github.com/basetenlabs/sandbox/issues/458)) ([25c2259](https://github.com/basetenlabs/sandbox/commit/25c2259ac5ce8efb478accc519bc0a9bc35472fd))
+* **sandbox-api:** keep the proxy variables on the local proxy across environment reloads ([#452](https://github.com/basetenlabs/sandbox/issues/452)) ([b41417d](https://github.com/basetenlabs/sandbox/commit/b41417d95a248a791d2e9cd2c2195e5bc102564d))
+* **sandbox-api:** reap orphaned processes as PID 1 ([#372](https://github.com/basetenlabs/sandbox/issues/372)) ([d40fa49](https://github.com/basetenlabs/sandbox/commit/d40fa4921888097ac5416ee15fa434a8bc2d20d9))
+
 ## [0.2.71](https://github.com/basetenlabs/sandbox/compare/v0.2.70...v0.2.71) (2026-12-15)
 
 
