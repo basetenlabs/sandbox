@@ -19,6 +19,7 @@ import (
 
 	"github.com/basetenlabs/sandbox/sandbox-api/src/handler/constants"
 	"github.com/basetenlabs/sandbox/sandbox-api/src/lib/identity"
+	"github.com/basetenlabs/sandbox/sandbox-api/src/lib/lifecycle"
 	"github.com/basetenlabs/sandbox/sandbox-api/src/lib/oom"
 	"github.com/basetenlabs/sandbox/sandbox-api/src/lib/scale"
 	"github.com/google/uuid"
@@ -520,7 +521,7 @@ func (pm *ProcessManager) StartProcessWithCallback(command string, workingDir st
 	// child may inherit a directory it cannot chdir into.
 	process.EffectiveWorkingDir = effectiveWorkingDir(workingDir)
 	// Start the process
-	if err := cmd.Start(); err != nil {
+	if err := lifecycle.StartChild(cmd); err != nil {
 		return "", err
 	}
 
@@ -999,7 +1000,7 @@ func (pm *ProcessManager) restartProcess(oldProcess *ProcessInfo, callback func(
 		stderrFile.Close()
 		return "", fmt.Errorf("restart canceled by explicit termination")
 	}
-	if err := cmd.Start(); err != nil {
+	if err := lifecycle.StartChild(cmd); err != nil {
 		pm.mu.Unlock()
 		stdoutFile.Close()
 		stderrFile.Close()

@@ -30,8 +30,11 @@ done
 # The process.exited webhook body is sent by sandbox-api, not returned by a
 # route, so swag never emits it. Declare it here so the SDKs generate its type.
 # TestExitEventMatchesSpec keeps it in sync with exitEvent in process/callback.go.
+# x-webhook marks it as a webhook body, so generators that prune schemas no
+# route references keep it.
 yq eval '.components.schemas.ProcessExitedEvent = {
   "type": "object",
+  "x-webhook": "process.exited",
   "description": "Body of the process.exited webhook, POSTed to the callbackUrl of POST /process when the process ends for good (not on auto-restart). Signed with the header X-BASETEN-SIGNATURE: v1=<hex HMAC-SHA256 of the raw body, keyed with callbackSecret>. Verify the signature on the raw body before parsing it, then reject an old timestamp to stop replays.",
   "required": ["type", "pid", "name", "command", "exitCode", "status", "startedAt", "completedAt", "timestamp"],
   "properties": {
@@ -67,3 +70,11 @@ yq eval '.components.schemas.ProcessRequest.properties.callbackSecret."x-secret"
 # take optional fields positionally in that order. Keep the callback fields
 # last so they do not shift the position of existing ones such as env.
 yq eval '.components.schemas.ProcessRequest.properties |= (with_entries(select(.key | test("^callback") | not)) * with_entries(select(.key | test("^callback"))))' -i openapi.yml
+
+# The raw output read sends the bytes as application/octet-stream and every
+# error as JSON. Swagger 2 gives both media types to every status, and the
+# SDK generators pick the first one, which would parse errors as raw bytes.
+yq eval '.paths."/process/{identifier}/logs/raw".get.responses."200".content = {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}' -i openapi.yml
+for status in 400 404 416; do
+  STATUS="$status" yq eval '.paths."/process/{identifier}/logs/raw".get.responses[strenv(STATUS)].content = {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}' -i openapi.yml
+done
