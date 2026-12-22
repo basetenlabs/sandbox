@@ -25,11 +25,16 @@ workflows:
         - 'actions/download-artifact@v4.3.0'
         - 'actions/setup-go@v5.6.0'
         - 'actions/upload-artifact@v4.6.2'
+    '.github/workflows/sandbox-e2e.yaml':
+        - 'actions/checkout@v4.4.0'
+        - 'actions/setup-go@v5.6.0'
     '.github/workflows/test-hub-metadata.yaml':
         - 'actions/checkout@v4.4.0'
     '.github/workflows/test.yaml':
         - 'actions/checkout@v4.4.0'
         - 'actions/setup-go@v5.6.0'
+    '.github/workflows/upstream-release-sync.yaml':
+        - 'actions/checkout@v4.4.0'
 dependencies:
     'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1':
         ref: 'v7.0.1'
