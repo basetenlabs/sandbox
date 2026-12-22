@@ -27,28 +27,6 @@ Empty list: report "already up to date" with the upstream SHA and stop.
 
 Create the branch from `origin/main`: `git checkout -b sync/upstream-$(date +%Y-%m-%d) origin/main`.
 
-### Started for a release
-
-The `Upstream release sync` workflow opens a draft PR on `sync/upstream-<tag>` for each new
-upstream release. When you are started on such a PR, work on its branch instead of creating one,
-and stop at the release instead of `upstream/main`:
-
-```bash
-git fetch origin && git checkout sync/upstream-<tag>
-# into its own ref: the fork has vX.Y.Z tags of its own with the same names
-git fetch upstream "+refs/tags/<tag>:refs/remotes/upstream/release"
-git log --reverse --no-merges --format='%H %s' "$(cat .upstream-sha)"..upstream/release
-```
-
-Add your commits on top of the branch's empty first commit, without force-pushing. In step 5,
-record the release commit (`git rev-parse upstream/release^{commit}`), write the PR body with
-`gh pr edit` instead of opening a PR, then run `gh pr ready`.
-
-Every push to the branch runs the `Sandbox e2e` workflow: it builds a sandbox image on Baseten
-from the branch, creates a sandbox and runs the integration tests inside it. Add integration
-tests for the features the sync brings (`test-changes` skill) so that run covers them, and wait
-for it to pass before `gh pr ready`.
-
 ## Step 2: Triage each commit
 
 Read every commit (`git show <sha>`) before touching anything, and put it in one bucket:
