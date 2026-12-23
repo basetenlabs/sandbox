@@ -1,13 +1,8 @@
 package tests
 
 import (
-	"fmt"
-	"io"
 	"net/http"
 	"os"
-	"os/exec"
-	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/basetenlabs/sandbox/sandbox-api/integration_tests/common"
@@ -28,44 +23,37 @@ func TestDetachDriveNotMounted(t *testing.T) {
 	}
 }
 
-// TestMountStartsBlfsWithSmallReadCache checks the read cache size blfs is
-// started with: blfs fallocates it in full on the root tmpfs, so it is guest
-// memory taken by every mount. A stand-in blfs records its arguments; the test
-// needs to share a host with the API, and skips where a real blfs is installed.
-func TestMountStartsBlfsWithSmallReadCache(t *testing.T) {
-	const blfs = "/usr/local/bin/blfs"
-	if _, err := os.Stat(blfs); err == nil {
-		t.Skip("a real blfs is installed, not replacing it")
+// TestMountedDriveReadCacheSize needs a drive the sandbox under test may
+// attach, so it only runs in a deployed sandbox: DRIVE_TEST_NAME names it.
+func TestMountedDriveReadCacheSize(t *testing.T) {
+	driveName := os.Getenv("DRIVE_TEST_NAME")
+	if driveName == "" {
+		t.Skip("DRIVE_TEST_NAME is not set: no drive to mount")
 	}
-	argsFile := filepath.Join(os.TempDir(), fmt.Sprintf("fake-blfs-args-%d", os.Getpid()))
-	script := filepath.Join(t.TempDir(), "blfs")
-	require.NoError(t, os.WriteFile(script, []byte("#!/bin/sh\necho \"$@\" > "+argsFile+"\nexit 1\n"), 0o755))
-	install := exec.Command("install", "-D", "-m", "0755", script, blfs)
-	remove := exec.Command("rm", "-f", blfs, argsFile)
-	if os.Geteuid() != 0 {
-		// CI runs the tests unprivileged but with passwordless sudo.
-		install = exec.Command("sudo", append([]string{"-n"}, install.Args...)...)
-		remove = exec.Command("sudo", append([]string{"-n"}, remove.Args...)...)
-	}
-	if out, err := install.CombinedOutput(); err != nil {
-		t.Skipf("cannot install a stand-in blfs: %v: %s", err, out)
-	}
-	defer remove.Run()
-
-	resp, err := common.MakeRequest(http.MethodPost, "/drives/mount", map[string]any{
-		"driveName": "read-cache-test",
-		"mountPath": "/tmp/read-cache-test-drive",
+	const mountPath = "/tmp/drive-read-cache-test"
+	resp, err := common.MakeRequest(http.MethodPost, "/drives/mount", map[string]interface{}{
+		"driveName": driveName,
+		"mountPath": mountPath,
 	})
 	require.NoError(t, err)
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
-	if strings.Contains(string(body), "environment variable not set") {
-		t.Skipf("the API has no workspace ID, so it never starts blfs: %s", body)
-	}
-	// The stand-in exits at once, so the mount itself fails.
-	require.Equal(t, http.StatusInternalServerError, resp.StatusCode, string(body))
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	defer func() {
+		resp, err := common.MakeRequest(http.MethodDelete, "/drives/mount"+mountPath, nil)
+		require.NoError(t, err)
+		resp.Body.Close()
+	}()
 
-	args, err := os.ReadFile(argsFile)
-	require.NoError(t, err, "blfs was not started: %s", body)
-	require.Contains(t, strings.Fields(string(args)), "-cacheCapacityMB=32")
+	// blfs fallocates the whole cache on the root tmpfs, so the flag it was
+	// started with is the guest memory each mount takes.
+	var process map[string]interface{}
+	resp, err = common.MakeRequestAndParse(http.MethodPost, "/process", map[string]interface{}{
+		"command":           "sh -c \"cat /proc/[0-9]*/cmdline | tr '\\\\0' '\\\\n' | grep cacheCapacityMB\"",
+		"cwd":               "/",
+		"waitForCompletion": true,
+	}, &process)
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.Contains(t, process["logs"], "-cacheCapacityMB=32\n")
 }
