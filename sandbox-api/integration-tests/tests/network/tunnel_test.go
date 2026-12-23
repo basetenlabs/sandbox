@@ -582,3 +582,44 @@ func TestTunnelUpdateConfig_MultipleAllowedIPs(t *testing.T) {
 		defer disconnectResp.Body.Close()
 	}
 }
+
+// runInSandbox runs a shell command in the sandbox and returns its output.
+func runInSandbox(t *testing.T, name, command string) string {
+	t.Helper()
+	var result map[string]interface{}
+	resp, err := common.MakeRequestAndParse(http.MethodPost, "/process", map[string]interface{}{
+		"name":              name,
+		"command":           command,
+		"waitForCompletion": true,
+	}, &result)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	logs, _ := result["logs"].(string)
+	return logs
+}
+
+// TestTunnelFailedStartRemovesPeerRoute: the peer endpoint is pinned to the
+// physical interface before the TUN device is created, so a start that fails
+// afterwards (here the interface name belongs to a link that is not a TUN
+// device) must not leave that host route behind.
+func TestTunnelFailedStartRemovesPeerRoute(t *testing.T) {
+	const peerIP = "203.0.113.77"
+	if strings.TrimSpace(runInSandbox(t, "tunnel-pin-default-route", "ip -4 route show default")) == "" {
+		t.Skip("Skipping: no IPv4 default route (or no ip tool), so the peer endpoint is never pinned")
+	}
+
+	cfg := validTunnelConfig()
+	cfg["peer_endpoint"] = peerIP + ":51820"
+	cfg["interface_name"] = "lo"
+	cfg["route_all"] = true
+
+	resp, err := common.MakeRequest(http.MethodPut, "/network/tunnel/config", map[string]interface{}{
+		"config": buildTunnelConfigBase64(cfg),
+	})
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	require.Equal(t, http.StatusInternalServerError, resp.StatusCode)
+
+	assert.Empty(t, strings.TrimSpace(runInSandbox(t, "tunnel-pin-peer-route", "ip -4 route show "+peerIP)),
+		"peer route left behind by a failed tunnel start")
+}
