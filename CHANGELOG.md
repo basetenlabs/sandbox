@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.73](https://github.com/basetenlabs/sandbox/compare/v0.2.72...v0.2.73) (2026-12-24)
+
+
+### Bug Fixes
+
+* **drive:** lower the blfs read cache from 128 MB to 32 MB ([#474](https://github.com/basetenlabs/sandbox/issues/474)) ([21f119b](https://github.com/basetenlabs/sandbox/commit/21f119be963abb81e5464426dd02fb7ea4a65ba7))
+* **drive:** lower the blfs read cache from 128 MB to 32 MB ([#474](https://github.com/basetenlabs/sandbox/issues/474)) ([474b910](https://github.com/basetenlabs/sandbox/commit/474b9109dc24e8f8d604da49f9d7489bda6e8d73))
+* **drive:** lower the blfs read cache from 128 MB to 32 MB ([#474](https://github.com/basetenlabs/sandbox/issues/474)) ([a1fa1bd](https://github.com/basetenlabs/sandbox/commit/a1fa1bdaaf2d78c8b96392c9b6a305aeaf085a8c))
+* **isolation:** drop the validation port's rules once an upgrade's validation ends ([#490](https://github.com/basetenlabs/sandbox/issues/490)) ([b20a5cc](https://github.com/basetenlabs/sandbox/commit/b20a5cc7cef616c9a7c2a7ae459e17716234688b))
+* **isolation:** keep the live API's rules while an upgrade validates the new binary ([#473](https://github.com/basetenlabs/sandbox/issues/473)) ([24afb37](https://github.com/basetenlabs/sandbox/commit/24afb3790fba807715e953464399b05c4d142876))
+* **sandbox-api:** keep proxy state out of /tmp and verify it before trusting it ([#472](https://github.com/basetenlabs/sandbox/issues/472)) ([6330531](https://github.com/basetenlabs/sandbox/commit/63305318b4c23a98fac53b7ea4f0da87fc53846c))
+* **sandbox-api:** pin the WireGuard peer route before the first handshake ([#482](https://github.com/basetenlabs/sandbox/issues/482)) ([bea6415](https://github.com/basetenlabs/sandbox/commit/bea64151980b60bfc25cbfff0d131599c8049048))
+* **sandbox-api:** pin the WireGuard peer route before the first handshake ([#482](https://github.com/basetenlabs/sandbox/issues/482)) ([8278e1c](https://github.com/basetenlabs/sandbox/commit/8278e1cb24e894feec4b5280207d29bf13bb8cd8))
+* **sandbox-api:** renew the WireGuard session before the first packet after a standby ([#479](https://github.com/basetenlabs/sandbox/issues/479)) ([a5d1eec](https://github.com/basetenlabs/sandbox/commit/a5d1eece479ad6e93e22f0cc9837e40014f88de4))
+* **sandbox-api:** renew the WireGuard session before the first packet after a standby ([#479](https://github.com/basetenlabs/sandbox/issues/479)) ([15af5dd](https://github.com/basetenlabs/sandbox/commit/15af5dd1393ac5c89fe0bfac749bacef6883087a))
+* **sandbox-api:** retry the first WireGuard handshake every second ([#488](https://github.com/basetenlabs/sandbox/issues/488)) ([788da86](https://github.com/basetenlabs/sandbox/commit/788da86c0b093c95870bc383c7b3d36647a4d1dc))
+
 ## [0.2.72](https://github.com/basetenlabs/sandbox/compare/v0.2.71...v0.2.72) (2026-12-21)
 
 
