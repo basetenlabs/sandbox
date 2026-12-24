@@ -92,7 +92,8 @@ git log -1 --format=%B | sed '1s/.*/fix(sandbox-api): pass SIGTERM and SIGUSR2 o
 | arm64 sandbox-api image | not built |
 
 **Keep as is**: `BL_ENV` given to the `bl` CLI action in `build.yaml` (read by that CLI,
-not by us). Runtime contracts with the platform: `X-Blaxel-*` headers (not the customer-facing process exit webhook, see the table), identity token path, archive format and paths.
+not by us). Runtime contracts with the platform: `X-Blaxel-*` headers (not the customer-facing process exit webhook, see the table), identity token path, archive format and paths, the API state directory `/var/lib/blaxel`
+(archive import marker, proxy state).
 
 **Removed in the fork, skip upstream changes to them**: `.bruno/`, CodSpeed workflow and
 Makefile target, `blaxel.toml` files, Makefile targets calling the `bl` CLI, `hub/node-test.py`,

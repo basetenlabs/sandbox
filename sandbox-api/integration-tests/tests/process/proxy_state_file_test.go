@@ -49,6 +49,11 @@ func TestPlantedProxyStateFileIsIgnored(t *testing.T) {
 		"port": plantedProxyPort,
 	})
 	require.NoError(t, err)
+	// A state file already there belongs to a sandbox-api from before the fix,
+	// which keeps it for rollback: never overwrite or delete it.
+	if _, err := os.Lstat(plantedStateFile); err == nil {
+		t.Skipf("%s already exists: it belongs to a running sandbox-api", plantedStateFile)
+	}
 	require.NoError(t, os.WriteFile(plantedStateFile, state, 0666))
 	require.NoError(t, os.Chmod(plantedStateFile, 0666))
 	t.Cleanup(func() { _ = os.Remove(plantedStateFile) })
