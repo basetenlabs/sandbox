@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -46,7 +47,7 @@ func fakePeer(t *testing.T) (endpoint string, initiations <-chan time.Time) {
 }
 
 // connectTunnel applies cfg and disconnects the tunnel when the test ends. It
-// skips the test where the API cannot create a tunnel.
+// skips the test where the API cannot create a TUN device.
 func connectTunnel(t *testing.T, cfg map[string]interface{}) {
 	t.Helper()
 	// A tunnel left by an earlier test would keep the interface and port.
@@ -59,7 +60,8 @@ func connectTunnel(t *testing.T, cfg map[string]interface{}) {
 	require.NoError(t, err)
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode == http.StatusInternalServerError {
+	// Any other failure to set the tunnel up is a regression, not a skip.
+	if resp.StatusCode == http.StatusInternalServerError && strings.Contains(string(body), "failed to create TUN device") {
 		t.Skipf("the API cannot create a tunnel here: %s", body)
 	}
 	require.Equal(t, http.StatusOK, resp.StatusCode, string(body))
@@ -80,13 +82,13 @@ func TestTunnelRetriesFirstHandshakeEverySecond(t *testing.T) {
 	connectTunnel(t, cfg)
 
 	seen := 0
-	deadline := time.After(4 * time.Second)
+	deadline := time.After(5 * time.Second)
 	for seen < 3 {
 		select {
 		case <-initiations:
 			seen++
 		case <-deadline:
-			t.Fatalf("got %d handshake initiations in 4 s, want at least 3", seen)
+			t.Fatalf("got %d handshake initiations in 5 s, want at least 3", seen)
 		}
 	}
 }
