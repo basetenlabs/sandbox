@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/basetenlabs/sandbox/sandbox-api/src/handler/constants"
+	"github.com/basetenlabs/sandbox/sandbox-api/src/lib/isolation"
 	"github.com/basetenlabs/sandbox/sandbox-api/src/lib/lifecycle"
 	"github.com/basetenlabs/sandbox/sandbox-api/src/lib/scale"
 	"github.com/sirupsen/logrus"
@@ -921,7 +922,7 @@ func TriggerUpgrade(version, baseURL string) {
 	status.Step = "validate"
 	setUpgradeStatus(status)
 
-	if err := validateNewBinary(newBinaryPath); err != nil {
+	if err := validateAndRestoreIsolation(newBinaryPath); err != nil {
 		errMsg := fmt.Sprintf("Binary validation failed: %v", err)
 		logger.WithError(err).WithFields(logrus.Fields{
 			"binaryPath":     newBinaryPath,
@@ -1124,6 +1125,33 @@ func downloadReleaseWithDetails(version, baseURL string) (string, string, int64,
 	return tmpFile, downloadURL, written, nil
 }
 
+// restoreIsolation reinstalls the isolation rules of the live instance and
+// deletes those of the drop ports.
+var restoreIsolation = isolation.Restore
+
+// validationMu serializes upgrade validations: they share ValidationPort.
+var validationMu sync.Mutex
+
+// validateAndRestoreIsolation validates the new binary, then puts back the
+// live instance's isolation rules whatever the outcome: the validation instance
+// may be a release that rewrites the whole table for its own port. The
+// validation instance is gone by then, so its port's rules go too, or they
+// would block a workload serving on that port. Validations run one at a time,
+// so one attempt never drops the rules of another attempt's running instance.
+// A successful validation keeps the lock: the upgrade then execs or exits, and
+// a queued attempt must not start a validation instance the exec would orphan.
+func validateAndRestoreIsolation(binaryPath string) error {
+	validationMu.Lock()
+	err := validateNewBinary(binaryPath)
+	if rerr := restoreIsolation(ValidationPort); rerr != nil {
+		logrus.WithError(rerr).WithField("component", "upgrade").Error("Failed to restore the sandbox API isolation rules after validation")
+	}
+	if err != nil {
+		validationMu.Unlock()
+	}
+	return err
+}
+
 // validateNewBinary starts the new binary on a different port and validates it works correctly
 func validateNewBinary(binaryPath string) error {
 	logger := logrus.WithField("component", "upgrade")
@@ -1175,6 +1203,13 @@ func validateNewBinary(binaryPath string) error {
 	if err := waitForHealthy(validationURL, 30*time.Second); err != nil {
 		logger.WithError(err).Error("Validation instance failed health check")
 		return fmt.Errorf("new binary failed health check: %w", err)
+	}
+
+	// The instance has installed its isolation rules by now; a release that
+	// predates per-port rules flushed the live port's, so put them back
+	// rather than leave the live API open for the rest of the validation.
+	if err := restoreIsolation(); err != nil {
+		logger.WithError(err).Error("Failed to restore the sandbox API isolation rules once the validation instance was up")
 	}
 
 	logger.Info("Validation instance is healthy, checking process recovery...")
