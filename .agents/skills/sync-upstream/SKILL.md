@@ -90,6 +90,7 @@ git log -1 --format=%B | sed '1s/.*/fix(sandbox-api): pass SIGTERM and SIGUSR2 o
 | releases: tag push, `main`/`develop` branch pre-releases, `make tag` | release-please (`release-please.yml`, `CHANGELOG.md`), fork's own `vX.Y.Z` from `v0.2.70`; skip upstream changes to `release.yaml` triggers and release steps |
 | upgrade versions `"develop"`, `"main"` | not accepted: `"latest"` or a `vX.Y.Z` tag only |
 | arm64 sandbox-api image | not built |
+| `setup-go` pinned `go-version: '1.27.3'` in `.github/workflows/test.yaml` | `go-version-file: sandbox-api/go.mod`; upstream hunks there context-conflict |
 
 **Keep as is**: `BL_ENV` given to the `bl` CLI action in `build.yaml` (read by that CLI,
 not by us). Runtime contracts with the platform: `X-Blaxel-*` headers (not the customer-facing process exit webhook, see the table), identity token path, archive format and paths, the API state directory `/var/lib/blaxel`
